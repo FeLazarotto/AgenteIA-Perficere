@@ -13,6 +13,14 @@ Para cada solicitação, o agente:
 
 O agente não deve alterar planos, cancelar contratos, excluir cadastros, alterar CNPJs ou realizar estornos. A inclusão de créditos altera dados na API SaaS B2B e deve ser usada com cuidado, principalmente em ambientes reais.
 
+## Grafo de execução
+
+A imagem abaixo mostra os nós e caminhos do grafo LangGraph:
+
+![Grafo de execução do agente Perficere](./grafo_perficere.png)
+
+O fluxo começa em `reasoning`, que decide se precisa acionar ferramentas ou se já pode gerar a resposta final. Chamadas de ferramenta passam por `validate_rules`: se forem válidas, seguem para `execute_tools` e retornam ao raciocínio; se houver violação de regra, voltam ao raciocínio sem executar a operação bloqueada. Quando não há ferramentas a executar, o fluxo passa por `final_response` e termina.
+
 ## Estrutura
 
 ```text
