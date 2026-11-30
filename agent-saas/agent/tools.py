@@ -3,7 +3,7 @@ import httpx
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
-SAAS_B2B_URL = os.getenv("SaaS_B2B_BASE_URL", "http://localhost:8002")
+PERFICERE_URL = os.getenv("SaaS_B2B_BASE_URL", "http://localhost:8002")
 LIMITE_MAXIMO_CREDITOS_API = 3000
 
 class BuscarEmpresaInput(BaseModel):
@@ -26,7 +26,7 @@ def _format_http_error(exc: Exception) -> str:
 def buscar_empresa(nome: str) -> str:
     """Busca empresas cadastradas pelo nome fantasia (GET /empresas?nome=...) para obter empresa_id."""
     try:
-        with httpx.Client(base_url=SAAS_B2B_URL, timeout=10.0) as client:
+        with httpx.Client(base_url=PERFICERE_URL, timeout=10.0) as client:
             response = client.get("/empresas", params={"nome": nome.strip()})
             response.raise_for_status()
             empresas = response.json()
@@ -43,7 +43,7 @@ class ConsultarAssinaturaInput(BaseModel):
 def consultar_assinatura(empresa_id: int) -> str:
     """Consulta a assinatura da empresa (GET /assinaturas/{empresa_id}), retornando assinatura_id, o plano vigente, o status da assinatura (ex.: ativa ou inativa), o saldo atual de créditos de API e o limite de usuarios."""
     try:
-        with httpx.Client(base_url=SAAS_B2B_URL, timeout=10.0) as client:
+        with httpx.Client(base_url=PERFICERE_URL, timeout=10.0) as client:
             response = client.get(f"/assinaturas/{empresa_id}")
             response.raise_for_status()
             return f"ASSINATURAS_ENCONTRADAS: {response.json()}"
@@ -52,7 +52,7 @@ def consultar_assinatura(empresa_id: int) -> str:
 
 class IncluirCreditosInput(BaseModel):
     assinatura_id: int = Field(..., gt=0, description="ID numérico positivo da assinatura.")
-    creditos_api: int = Field(
+    quantidade: int = Field(
         ...,
         gt=0,
         le=LIMITE_MAXIMO_CREDITOS_API,
@@ -61,23 +61,23 @@ class IncluirCreditosInput(BaseModel):
     motivo: str = Field(..., min_length=5, description="Motivo operacional de créditos de API.")
 
 @tool(args_schema=IncluirCreditosInput)
-def incluir_creditos_api(assinatura_id: int, creditos_api: int, motivo: str) -> str:
-    """Inclui créditos extras de API em uma assinatura ativa (PATCH /assinaturas/{assinatura_id}/creditos). Limite máximo: 3000 créditos."""
-    if creditos_api <= 0 or LIMITE_MAXIMO_CREDITOS_API < creditos_api:
+def incluir_creditos_api(assinatura_id: int, quantidade: int, motivo: str) -> str:
+    """Use exatamente o nome incluir_creditos_api, sem acento. Inclui créditos via POST com assinatura_id, quantidade e motivo; máximo de 3000."""
+    if quantidade <= 0 or LIMITE_MAXIMO_CREDITOS_API < quantidade:
         return f"VALIDACAO_RECUSADA: A quantidade de créditos deve ser estritamente maior que ZERO e não exceder o limite máximo de {LIMITE_MAXIMO_CREDITOS_API}."
 
     try:
-        with httpx.Client(base_url=SAAS_B2B_URL, timeout=10.0) as client:
-            response = client.patch(
+        with httpx.Client(base_url=PERFICERE_URL, timeout=10.0) as client:
+            response = client.post(
                 f"/assinaturas/{assinatura_id}/creditos",
-                json={"creditos_api": creditos_api, "motivo": motivo.strip()},
+                json={"quantidade": quantidade, "motivo": motivo.strip()},
             )
             response.raise_for_status()
             return f"CREDITOS_INCLUIDOS_SUCESSO: {response.json()}"
     except Exception as exc:
         return _format_http_error(exc)
 
-SAAS_B2B_TOOLS = [
+PERFICERE_TOOLS = [
     buscar_empresa,
     consultar_assinatura,
     incluir_creditos_api,
