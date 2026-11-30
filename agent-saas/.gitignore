@@ -10,3 +10,4 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+testes_agente.py
